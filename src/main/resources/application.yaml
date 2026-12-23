@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: trading-pair-service
+
+  config:
+    import: optional:file:.env[.properties]
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+app:
+  binance:
+    interval-poll: ${BINANCE_POLL_INTERVAL}
