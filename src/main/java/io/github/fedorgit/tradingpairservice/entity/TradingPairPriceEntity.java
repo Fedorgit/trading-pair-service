@@ -6,6 +6,7 @@ import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 
 @Getter
@@ -28,10 +29,10 @@ public class TradingPairPriceEntity {
     private Integer mins;
 
     @Column(name = "close_time", nullable = false)
-    private OffsetDateTime closeTime;
+    private Instant closeTime;
 
     @ColumnDefault("now()")
     @Column(name = "fetched_at", nullable = false)
-    private OffsetDateTime fetchedAt;
+    private Instant fetchedAt;
 
 }
