@@ -9,9 +9,13 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.Stream;
 
+import static io.github.fedorgit.tradingpairservice.TradingPairPriceDataFactory.*;
+import static org.assertj.core.api.Assertions.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -73,5 +77,27 @@ public class TradingPairRepositoryTest extends AbstractPostgresContainerTest {
         assertEquals(entityNew.getId(), relevant.getId());
     }
 
+    @Test
+    void shouldSolveCorrectAverage(){
+        Instant from = Instant.now().minusSeconds(100);
+        Instant to = Instant.now();
+
+        var first = createPrice(new BigDecimal("10.123"), to.minusSeconds(10));
+        var second = createPrice(new BigDecimal("20.123214"), to.minusSeconds(20));
+        var third = createPrice(new BigDecimal("30.12453"), to.minusSeconds(30));
+        var fourth = createPrice(new BigDecimal("40.125213"), to.minusSeconds(40));
+        var fifth = createPrice(new BigDecimal("55.141223"), to.minusSeconds(50));
+
+        repository.saveAll(List.of(first,second,third,fourth,fifth));
+
+        BigDecimal avg = Stream.of(first,second,third,fourth,fifth)
+                .map(TradingPairPriceEntity::getPrice)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .divide(BigDecimal.valueOf(5), 8, RoundingMode.HALF_UP);
+
+        BigDecimal avgFromDB = repository.findAveragePriceBetween(from,to).orElseThrow();
+
+        assertThat(avgFromDB).isEqualByComparingTo(avg);
+    }
 
 }

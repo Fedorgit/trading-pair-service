@@ -12,6 +12,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -36,19 +37,15 @@ public class TradingPairIntegrationTest extends AbstractPostgresContainerTest {
     @Test
     void shouldGetRelevanceRecord() throws Exception {
 
-        TradingPairPriceEntity entityOld = new TradingPairPriceEntity();
-        entityOld.setSymbol("BNUSD");
-        entityOld.setFetchedAt(Instant.parse("2026-12-10T12:00:00Z"));
-        entityOld.setPrice(new BigDecimal(1));
-        entityOld.setCloseTime(Instant.parse("2026-12-10T11:00:00Z"));
-        entityOld.setMins(1);
+        TradingPairPriceEntity entityOld = TradingPairPriceDataFactory.createPrice(
+                BigDecimal.ONE,
+                Instant.parse("2026-12-10T12:00:00Z")
+        );
 
-        TradingPairPriceEntity entityNew = new TradingPairPriceEntity();
-        entityNew.setSymbol("BNUSD");
-        entityNew.setFetchedAt(Instant.parse("2026-12-10T12:01:00Z"));
-        entityNew.setPrice(new BigDecimal(2));
-        entityNew.setCloseTime(Instant.parse("2026-12-10T11:50:00Z"));
-        entityNew.setMins(1);
+        TradingPairPriceEntity entityNew = TradingPairPriceDataFactory.createPrice(
+                BigDecimal.ONE,
+                Instant.parse("2026-12-10T12:01:00Z")
+        );
 
         repository.save(entityOld);
         repository.save(entityNew);
@@ -56,13 +53,63 @@ public class TradingPairIntegrationTest extends AbstractPostgresContainerTest {
         mockMvc.perform(get("/api/v1/prices/relevant"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fetchedAt").value("2026-12-10T12:01:00Z"))
-                .andExpect(jsonPath("$.price").value(2));
+                .andExpect(jsonPath("$.price").value(1));
     }
 
     @Test
-    void shouldReturnNotFoundStatus() throws Exception {
+    void shouldReturnNotFoundStatusForRelevant() throws Exception {
         mockMvc.perform(get("/api/v1/prices/relevant"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnRecordsInDatesRanges() throws Exception {
+
+        TradingPairPriceEntity firstEntityOutRange = TradingPairPriceDataFactory.createPrice(
+                BigDecimal.ZERO,
+                Instant.parse("2026-11-01T12:00:00Z")
+        );
+
+        TradingPairPriceEntity firstEntityInRange = TradingPairPriceDataFactory.createPrice(
+                new BigDecimal("6"),
+                Instant.parse("2026-12-01T12:00:00Z")
+        );
+
+        TradingPairPriceEntity secondEntityInRange = TradingPairPriceDataFactory.createPrice(
+                new BigDecimal("4"),
+                Instant.parse("2026-12-10T12:01:00Z")
+        );
+
+        TradingPairPriceEntity secondEntityOutRange = TradingPairPriceDataFactory.createPrice(
+                BigDecimal.ZERO,
+                Instant.parse("2027-12-01T12:00:00Z")
+        );
+
+        repository.saveAll(List.of(firstEntityOutRange,firstEntityInRange,secondEntityOutRange,secondEntityInRange));
+
+        mockMvc.perform(get("/api/v1/prices/average")
+                        .param("from", "2026-12-01T12:00:00Z")
+                        .param("to", "2026-12-10T12:01:00Z")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averagePrice").value("5.0"));
+
+    }
+
+    @Test
+    void shouldReturnNotFoundStatusForAverage() throws Exception {
+        mockMvc.perform(get("/api/v1/prices/average")
+                        .param("from", "2026-12-01T12:00:00Z")
+                        .param("to", "2026-12-10T12:01:00Z"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldReturnBadRequestForAverageForMismatchDates() throws Exception {
+        mockMvc.perform(get("/api/v1/prices/average")
+                        .param("to", "2026-12-01T12:00:00Z")
+                        .param("from", "2026-12-10T12:01:00Z"))
+                .andExpect(status().isBadRequest());
     }
 
 

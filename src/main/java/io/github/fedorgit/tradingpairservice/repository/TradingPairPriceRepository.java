@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -16,12 +17,13 @@ public interface TradingPairPriceRepository extends JpaRepository<TradingPairPri
     Optional<TradingPairPriceEntity> findFirstByOrderByFetchedAtDesc();
 
     @Query("""
-                    SELECT AVG(p.price)
-                    from TradingPairPriceEntity p
-                    WHERE p.fetchedAt BETWEEN :from AND :to
-            """)
-    Optional<TradingPairPriceEntity> findAveragePriceBetween(
-            @Param("from") Instant from, @Param("to") Instant to
+        SELECT ROUND(AVG(p.price),8)
+        FROM TradingPairPriceEntity p
+        WHERE p.fetchedAt BETWEEN :from AND :to
+        """)
+    Optional<BigDecimal> findAveragePriceBetween(
+            @Param("from") Instant from,
+            @Param("to") Instant to
     );
 
     Page<TradingPairPriceEntity> findAllByFetchedAtBetween(
