@@ -1,6 +1,7 @@
 package io.github.fedorgit.tradingpairservice;
 
 
+import io.github.fedorgit.tradingpairservice.dto.PriceTrend;
 import io.github.fedorgit.tradingpairservice.dto.TradingPairDto;
 import io.github.fedorgit.tradingpairservice.entity.TradingPairPriceEntity;
 import io.github.fedorgit.tradingpairservice.mapper.TradingPairMapper;
@@ -9,6 +10,8 @@ import io.github.fedorgit.tradingpairservice.service.TradingPairService;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,7 +25,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -102,5 +106,17 @@ public class TradingPairServiceUnitTest {
         verify(mapper).toDto(entity);
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "600.00, 650.00, UPWARD",
+            "650.00, 600.00, DOWNWARD",
+            "600.00, 600.00, FLAT",
+            "600.0,  600.00, FLAT"
+    })
+    void shouldCalculateCorrectTrendFromPrices(BigDecimal startPrice, BigDecimal endPrice, PriceTrend expectedTrend) {
+        PriceTrend actualTrend = PriceTrend.fromPrices(startPrice, endPrice);
+
+        assertEquals(expectedTrend, actualTrend);
+    }
 
 }

@@ -1,10 +1,13 @@
 package io.github.fedorgit.tradingpairservice.service;
 
 import io.github.fedorgit.tradingpairservice.dto.AveragePriceResponse;
+import io.github.fedorgit.tradingpairservice.dto.PriceTrend;
 import io.github.fedorgit.tradingpairservice.dto.TradingPairDto;
+import io.github.fedorgit.tradingpairservice.dto.TrendResponse;
 import io.github.fedorgit.tradingpairservice.exception.custom.DateValidationException;
 import io.github.fedorgit.tradingpairservice.mapper.TradingPairMapper;
 import io.github.fedorgit.tradingpairservice.repository.TradingPairPriceRepository;
+import io.github.fedorgit.tradingpairservice.repository.projection.PriceSymbolProjection;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -24,26 +27,42 @@ public class TradingPairService {
     public TradingPairDto getRelevantRecord() {
         return tradingPairPriceRepository.findFirstByOrderByFetchedAtDesc()
                 .map(tradingPairMapper::toDto)
-                .orElseThrow(()->new EntityNotFoundException("Latest trading pair price record not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Latest trading pair price record not found"));
     }
 
-    public AveragePriceResponse getAveragePriceFromToDate(Instant from, Instant to){
+    public AveragePriceResponse getAveragePriceFromToDate(Instant from, Instant to) {
         validateFromToDate(from, to);
 
         BigDecimal averagePrice = tradingPairPriceRepository.findAveragePriceBetween(from, to)
-                .orElseThrow(()->new EntityNotFoundException("No records in dates range"));
+                .orElseThrow(() -> new EntityNotFoundException("No records in dates range"));
 
         return new AveragePriceResponse(averagePrice);
     }
 
-    public Page<TradingPairDto> getTradingPairPricesPages(Instant from, Instant to, Pageable pageable){
+    public Page<TradingPairDto> getTradingPairPricesPages(Instant from, Instant to, Pageable pageable) {
         validateFromToDate(from, to);
 
-        return tradingPairPriceRepository.findAllByFetchedAtBetween(from,to,pageable)
+        return tradingPairPriceRepository.findAllByFetchedAtBetween(from, to, pageable)
                 .map(tradingPairMapper::toDto);
     }
 
-    private void validateFromToDate(Instant from, Instant to){
+    public TrendResponse getTrendFromToDate(Instant from, Instant to) {
+        validateFromToDate(from, to);
+
+        PriceSymbolProjection startPoint = tradingPairPriceRepository
+                .findFirstByFetchedAtBetweenOrderByFetchedAtAsc(from, to)
+                .orElseThrow(() -> new EntityNotFoundException("No records in dates range"));
+
+        PriceSymbolProjection endPoint = tradingPairPriceRepository
+                .findFirstByFetchedAtBetweenOrderByFetchedAtDesc(from, to)
+                .orElseThrow(() -> new EntityNotFoundException("No records in dates range"));
+
+        PriceTrend priceTrend = PriceTrend.fromPrices(startPoint.getPrice(), endPoint.getPrice());
+
+        return new TrendResponse(endPoint.getSymbol(), from, to, priceTrend);
+    }
+
+    private void validateFromToDate(Instant from, Instant to) {
         if (to.isBefore(from)) {
             throw new DateValidationException("date from should be before to");
         }

@@ -85,7 +85,7 @@ public class TradingPairIntegrationTest extends AbstractPostgresContainerTest {
                 Instant.parse("2027-12-01T12:00:00Z")
         );
 
-        repository.saveAll(List.of(firstEntityOutRange,firstEntityInRange,secondEntityOutRange,secondEntityInRange));
+        repository.saveAll(List.of(firstEntityOutRange, firstEntityInRange, secondEntityOutRange, secondEntityInRange));
 
         mockMvc.perform(get("/api/v1/prices/average")
                         .param("from", "2026-12-01T12:00:00Z")
@@ -156,5 +156,39 @@ public class TradingPairIntegrationTest extends AbstractPostgresContainerTest {
                         .param("to", "2026-12-10T10:00:00Z"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void shouldReturnTrendWhenRecordsExistInRange() throws Exception {
+        Instant t1 = Instant.parse("2026-12-10T10:00:00Z");
+        Instant t2 = Instant.parse("2026-12-10T10:30:00Z");
+        Instant t3 = Instant.parse("2026-12-10T11:00:00Z");
+
+        repository.saveAll(List.of(
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("600.00"), t1),
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("580.00"), t2),
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("650.00"), t3)
+        ));
+
+        String from = "2026-12-10T10:00:00Z";
+        String to = "2026-12-10T11:00:00Z";
+
+        mockMvc.perform(get("/api/v1/prices/trend")
+                        .param("from", from)
+                        .param("to", to))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.symbol").value("BNBUSDT"))
+                .andExpect(jsonPath("$.startDate").value(from))
+                .andExpect(jsonPath("$.endDate").value(to))
+                .andExpect(jsonPath("$.trend").value("UPWARD"));
+    }
+
+    @Test
+    void shouldThrowEntityNotFoundWhenNoRecordsInRangeForTrend() throws Exception {
+        mockMvc.perform(get("/api/v1/prices/trend")
+                        .param("from", "2026-12-10T10:00:00Z")
+                        .param("to", "2026-12-10T11:00:00Z"))
+                .andExpect(status().isNotFound());
+    }
+
 
 }
