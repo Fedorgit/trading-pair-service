@@ -7,6 +7,8 @@ import io.github.fedorgit.tradingpairservice.mapper.TradingPairMapper;
 import io.github.fedorgit.tradingpairservice.repository.TradingPairPriceRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -26,14 +28,25 @@ public class TradingPairService {
     }
 
     public AveragePriceResponse getAveragePriceFromToDate(Instant from, Instant to){
-        if (to.isBefore(from)) {
-            throw new DateValidationException("date from should be before to");
-        }
+        validateFromToDate(from, to);
 
         BigDecimal averagePrice = tradingPairPriceRepository.findAveragePriceBetween(from, to)
                 .orElseThrow(()->new EntityNotFoundException("No records in dates range"));
 
         return new AveragePriceResponse(averagePrice);
+    }
+
+    public Page<TradingPairDto> getTradingPairPricesPages(Instant from, Instant to, Pageable pageable){
+        validateFromToDate(from, to);
+
+        return tradingPairPriceRepository.findAllByFetchedAtBetween(from,to,pageable)
+                .map(tradingPairMapper::toDto);
+    }
+
+    private void validateFromToDate(Instant from, Instant to){
+        if (to.isBefore(from)) {
+            throw new DateValidationException("date from should be before to");
+        }
     }
 
 }

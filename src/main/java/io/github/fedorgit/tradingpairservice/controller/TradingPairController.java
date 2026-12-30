@@ -6,6 +6,11 @@ import io.github.fedorgit.tradingpairservice.service.TradingPairService;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.data.web.PagedModel;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,7 +36,6 @@ public class TradingPairController {
             @NotNull
             Instant from,
 
-
             @RequestParam(name = "to")
             @PastOrPresent
             @NotNull
@@ -39,6 +43,24 @@ public class TradingPairController {
     )
     {
         return tradingPairService.getAveragePriceFromToDate(from,to);
+    }
+
+    @GetMapping("/prices")
+    public PagedModel<TradingPairDto> getTradingPairPricesPages(
+            @RequestParam(name = "from")
+            @PastOrPresent
+            @NotNull
+            Instant from,
+
+            @RequestParam(name = "to")
+            @PastOrPresent
+            @NotNull
+            Instant to,
+
+            @PageableDefault(size = 20, sort = "fetchedAt",direction = Sort.Direction.DESC)
+            Pageable pageable
+    ){
+        return new PagedModel<>(tradingPairService.getTradingPairPricesPages(from, to,pageable));
     }
 
 }

@@ -12,9 +12,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -66,5 +71,36 @@ public class TradingPairServiceUnitTest {
         verify(mapper).toDto(entity);
 
     }
+
+    @Test
+    void shouldReturnMappedPageWhenRecordsExist() {
+        Instant from = Instant.parse("2026-12-10T10:00:00Z");
+        Instant to = Instant.parse("2026-12-10T11:00:00Z");
+        Pageable pageable = PageRequest.of(0, 10);
+
+        TradingPairPriceEntity entity = TradingPairPriceDataFactory.createPrice(
+                BigDecimal.ONE,
+                Instant.parse("2026-12-10T10:30:00Z")
+        );
+        TradingPairDto expectedDto = new TradingPairDto(
+                "BNBUSDT",
+                BigDecimal.ONE,
+                Instant.parse("2026-12-10T10:30:00Z")
+        );
+
+        Page<TradingPairPriceEntity> entityPage = new PageImpl<>(List.of(entity), pageable, 1);
+
+        when(repository.findAllByFetchedAtBetween(from, to, pageable))
+                .thenReturn(entityPage);
+        when(mapper.toDto(entity))
+                .thenReturn(expectedDto);
+
+        Page<TradingPairDto> actualPage = service.getTradingPairPricesPages(from, to, pageable);
+
+        assertEquals(1, actualPage.getTotalElements());
+        assertEquals(expectedDto, actualPage.getContent().getFirst());
+        verify(mapper).toDto(entity);
+    }
+
 
 }
