@@ -38,4 +38,6 @@ public interface TradingPairPriceRepository extends JpaRepository<TradingPairPri
             Instant from, Instant to
     );
 
+    boolean existsBySymbolAndCloseTime(String symbol, Instant closeTime);
+
 }

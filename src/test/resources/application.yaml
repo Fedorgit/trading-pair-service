@@ -1,0 +1,16 @@
+spring:
+  config:
+    import:
+
+app:
+  scheduler:
+    enabled: false
+  binance:
+    base-url: http://localhost
+    avg-price-path: /api/v3/avgPrice
+    symbol: BNBUSDT
+    interval-poll: PT1H
+    retry:
+      max-attempts: 3
+      delay: 10
+      multiplier: 1.0

@@ -2,6 +2,11 @@ spring:
   application:
     name: trading-pair-service
 
+  http:
+    client:
+      connect-timeout: 5s
+      read-timeout: 5s
+
   config:
     import: optional:file:.env[.properties]
 
@@ -19,4 +24,11 @@ spring:
 
 app:
   binance:
-    interval-poll: ${BINANCE_POLL_INTERVAL}
+    base-url: ${BINANCE_BASE_URL:https://binance.com}
+    avg-price-path: /api/v3/avgPrice
+    symbol: ${BINANCE_PAIR_SYMBOL:BNBUSDT}
+    interval-poll: ${BINANCE_POLL_INTERVAL:60000}
+    retry:
+      max-attempts: 3
+      delay: 1000
+      multiplier: 2.0
