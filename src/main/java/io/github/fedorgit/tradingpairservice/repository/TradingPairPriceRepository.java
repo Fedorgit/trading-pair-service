@@ -1,4 +1,4 @@
-package io.github.fedorgit.tradingpairservice.repostiroty;
+package io.github.fedorgit.tradingpairservice.repository;
 
 import io.github.fedorgit.tradingpairservice.entity.TradingPairPriceEntity;
 import org.springframework.data.domain.Page;
