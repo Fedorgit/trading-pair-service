@@ -1,5 +1,6 @@
 package io.github.fedorgit.tradingpairservice.exception;
 
+import io.github.fedorgit.tradingpairservice.exception.custom.DateValidationException;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -27,4 +28,19 @@ public class GlobalExceptionHandler {
 
         return problem;
     }
+
+    @ExceptionHandler(DateValidationException.class)
+    public ProblemDetail handleDateValidationException(DateValidationException e){
+        log.info("Date validation failed: {}", e.getMessage());
+
+        ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+
+        problem.setTitle("Invalid Date");
+        problem.setDetail(e.getMessage());
+
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
 }
