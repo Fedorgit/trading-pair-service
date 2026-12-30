@@ -112,5 +112,49 @@ public class TradingPairIntegrationTest extends AbstractPostgresContainerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void shouldReturnPagedPricesWhenRecordsExist() throws Exception {
+        Instant t1 = Instant.parse("2026-12-10T10:00:00Z");
+        Instant t2 = Instant.parse("2026-12-10T10:01:00Z");
+        Instant t3 = Instant.parse("2026-12-10T10:02:00Z");
+
+        repository.saveAll(List.of(
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("600.00"), t1),
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("605.00"), t2),
+                TradingPairPriceDataFactory.createPrice(new BigDecimal("610.00"), t3)
+        ));
+
+        mockMvc.perform(get("/api/v1/prices")
+                        .param("from", "2026-12-10T09:59:00Z")
+                        .param("to", "2026-12-10T10:05:00Z")
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].price").value(610.0))
+                .andExpect(jsonPath("$.content[1].price").value(605.0))
+                .andExpect(jsonPath("$.page.totalElements").value(3))
+                .andExpect(jsonPath("$.page.totalPages").value(2))
+                .andExpect(jsonPath("$.page.number").value(0))
+                .andExpect(jsonPath("$.page.size").value(2));
+    }
+
+    @Test
+    void shouldReturnEmptyPageWhenNoRecordsInRange() throws Exception {
+        mockMvc.perform(get("/api/v1/prices")
+                        .param("from", "2026-12-10T09:00:00Z")
+                        .param("to", "2026-12-10T10:00:00Z"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty())
+                .andExpect(jsonPath("$.page.totalElements").value(0)); // добавили .page
+    }
+
+    @Test
+    void shouldReturnBadRequestWhenFromDateIsAfterToDate() throws Exception {
+        mockMvc.perform(get("/api/v1/prices")
+                        .param("from", "2026-12-10T12:00:00Z")
+                        .param("to", "2026-12-10T10:00:00Z"))
+                .andExpect(status().isBadRequest());
+    }
 
 }
