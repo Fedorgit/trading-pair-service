@@ -22,6 +22,15 @@ spring:
       pageable:
         max-page-size: 100
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+
 app:
   binance:
     base-url: ${BINANCE_BASE_URL:https://api.binance.com}
