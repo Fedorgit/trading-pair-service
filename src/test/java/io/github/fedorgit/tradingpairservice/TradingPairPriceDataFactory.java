@@ -7,10 +7,11 @@ import java.time.Instant;
 
 public class TradingPairPriceDataFactory {
 
-    private TradingPairPriceDataFactory(){}
+    private TradingPairPriceDataFactory() {
+    }
 
     public static TradingPairPriceEntity createPrice(BigDecimal price, Instant fetchedAt) {
-        return createPrice("BNBUSDT", price , fetchedAt);
+        return createPrice("BNBUSDT", price, fetchedAt);
     }
 
     public static TradingPairPriceEntity createPrice(String symbol, BigDecimal price, Instant fetchedAt) {

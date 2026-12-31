@@ -19,9 +19,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -87,7 +85,7 @@ class PriceFetchSchedulerIntegrationTest {
         scheduler.fetchAndSavePrice();
         scheduler.fetchAndSavePrice();
 
-         assertEquals(1, repository.count());
+        assertEquals(1, repository.count());
     }
 
     @Test

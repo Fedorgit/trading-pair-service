@@ -14,8 +14,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.stream.Stream;
 
-import static io.github.fedorgit.tradingpairservice.TradingPairPriceDataFactory.*;
-import static org.assertj.core.api.Assertions.*;
+import static io.github.fedorgit.tradingpairservice.TradingPairPriceDataFactory.createPrice;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
@@ -78,7 +78,7 @@ public class TradingPairRepositoryTest extends AbstractPostgresContainerTest {
     }
 
     @Test
-    void shouldSolveCorrectAverage(){
+    void shouldSolveCorrectAverage() {
         Instant from = Instant.now().minusSeconds(100);
         Instant to = Instant.now();
 
@@ -88,14 +88,14 @@ public class TradingPairRepositoryTest extends AbstractPostgresContainerTest {
         var fourth = createPrice(new BigDecimal("40.125213"), to.minusSeconds(40));
         var fifth = createPrice(new BigDecimal("55.141223"), to.minusSeconds(50));
 
-        repository.saveAll(List.of(first,second,third,fourth,fifth));
+        repository.saveAll(List.of(first, second, third, fourth, fifth));
 
-        BigDecimal avg = Stream.of(first,second,third,fourth,fifth)
+        BigDecimal avg = Stream.of(first, second, third, fourth, fifth)
                 .map(TradingPairPriceEntity::getPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .divide(BigDecimal.valueOf(5), 8, RoundingMode.HALF_UP);
 
-        BigDecimal avgFromDB = repository.findAveragePriceBetween(from,to).orElseThrow();
+        BigDecimal avgFromDB = repository.findAveragePriceBetween(from, to).orElseThrow();
 
         assertThat(avgFromDB).isEqualByComparingTo(avg);
     }

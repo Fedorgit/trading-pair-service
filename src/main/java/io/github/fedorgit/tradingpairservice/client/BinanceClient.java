@@ -7,6 +7,7 @@ import org.springframework.retry.annotation.Backoff;
 import org.springframework.retry.annotation.Recover;
 import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -52,5 +53,13 @@ public class BinanceClient {
         log.error("Binance server error ({}) for symbol {} after all retry attempts", ex.getStatusCode(), symbol, ex);
         throw new IllegalStateException("Binance API is unavailable for symbol: " + symbol, ex);
     }
+
+    @Recover
+    public BinanceTradingPairPriceResponse recover(HttpClientErrorException ex, String symbol) {
+        log.error("Client error ({}) while fetching price from Binance for symbol {}: {}",
+                ex.getStatusCode(), symbol, ex.getResponseBodyAsString());
+        throw new IllegalArgumentException("Invalid request to Binance API for symbol: " + symbol, ex);
+    }
+
 
 }
